@@ -83,3 +83,21 @@ jobs:
               ghcr.io/dmc2015/ielabs:latest
       - uses: sigstore/cosign-installer@v3
       - run: cosign sign --yes ghcr.io/dmc2015/ielabs@${{ steps.build.outputs.digest }}
+
+  zap-baseline:
+    needs: build-sign-publish
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: wait for Railway deploy to settle
+        run: sleep 90
+      - name: ZAP baseline scan
+        uses: zaproxy/action-baseline@v0.13.0
+        with:
+          target: 'https://insightenginelabs.com'
+          fail_action: false
+          cmd_options: '-a'
