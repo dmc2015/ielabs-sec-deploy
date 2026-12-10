@@ -2,12 +2,32 @@ name: Security gates
 
 on:
   workflow_call:
+    inputs:
+      image_name:
+        description: 'GHCR image name (ex: ghcr.io/owner/app)'
+        required: true
+        type: string
+      dockerfile_path:
+        description: 'Path to Dockerfile'
+        required: false
+        default: 'Dockerfile'
+        type: string
+      zap_target:
+        description: 'URL to scan with ZAP baseline'
+        required: true
+        type: string
+      healthcheck_url:
+        description: 'URL to poll before running ZAP'
+        required: true
+        type: string
+permissions:
+  contents: read
 jobs:
   brakeman:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: ruby/setup-ruby@v1
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
           bundler-cache: true
       - run: bundle exec brakeman --no-pager --exit-on-warn --exit-on-error
@@ -15,8 +35,8 @@ jobs:
   bundler-audit:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: ruby/setup-ruby@v1
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
           bundler-cache: true
       # || true — if the command exits with non-zero
@@ -28,10 +48,10 @@ jobs:
   gitleaks:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
         with:
           fetch-depth: 0
-      - uses: gitleaks/gitleaks-action@v2
+      - uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -39,12 +59,12 @@ jobs:
   trivy:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
       - name: Build image
-        run: docker build -f Dockerfile -t ielabs:test .
-      - uses: aquasecurity/trivy-action@master
+        run: docker build -f ${{ inputs.dockerfile_path }} -t app:test .
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # 0.36.0
         with:
-          image-ref: ielabs:test
+          image-ref: app:test
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: 1
@@ -66,23 +86,23 @@ jobs:
       packages: write
       id-token: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/login-action@v3
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 #v4
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v5
+      - uses: docker/build-push-action@ca052bb54ab0790a636c9b5f226502c73d547a25 # v5.4.0
         id: build
         with:
           context: .
-          file: Dockerfile
+          file: ${{ inputs.dockerfile_path }}
           push: true
           tags: |
-              ghcr.io/dmc2015/ielabs:${{ github.sha }}
-              ghcr.io/dmc2015/ielabs:latest
-      - uses: sigstore/cosign-installer@v3
-      - run: cosign sign --yes ghcr.io/dmc2015/ielabs@${{ steps.build.outputs.digest }}
+              ${{ inputs.image_name }}:${{ github.sha }}
+              ${{ inputs.image_name }}:latest
+      - uses: sigstore/cosign-installer@d7543c93d881b35a8faa02e8e3605f69b7a1ce62 # v3
+      - run: cosign sign --yes ${{ inputs.image_name }}@${{ steps.build.outputs.digest }}
 
   zap-baseline:
     needs: build-sign-publish
@@ -92,12 +112,21 @@ jobs:
       contents: read
       issues: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 #v4
       - name: wait for Railway deploy to settle
-        run: sleep 90
+        run: |
+          for i in {1..30}; do
+            if curl -fsS ${{ inputs.healthcheck_url }} > /dev/null; then
+              echo "Healthy after ${i} tries"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "Healthcheck never came up"
+          exit 1
       - name: ZAP baseline scan
-        uses: zaproxy/action-baseline@v0.13.0
+        uses: zaproxy/action-baseline@0619037bb784a56e2e06b104f0ebe157e076f075 # v0.13.0
         with:
-          target: 'https://insightenginelabs.com'
+          target: ${{ inputs.zap_target }}
           fail_action: false
           cmd_options: '-a'
