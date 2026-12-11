@@ -3,6 +3,8 @@
   Reusable GitHub Actions security pipeline. Applied to a production Rails app; built as a
   drop-in `workflow_call` target for any similarly-shaped Ruby service.
 
+  **Latest passing run:** https://github.com/dmc2015/insightQR/actions/runs/48879694652
+
   ## What it does
 
   A single reusable workflow (`.github/workflows/ci.yml`) that runs on every PR and every
