@@ -105,7 +105,7 @@ jobs:
           tags: |
               ${{ inputs.image_name }}:${{ github.sha }}
               ${{ inputs.image_name }}:latest
-      - uses: sigstore/cosign-installer@d7543c93d881b35a8faa02e8e3605f69b7a1ce62 # v3
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v3
       - run: cosign sign --yes ${{ inputs.image_name }}@${{ steps.build.outputs.digest }}
       - name: Install Railway CLI
         run: |
