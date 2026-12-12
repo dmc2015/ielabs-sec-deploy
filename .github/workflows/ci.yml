@@ -24,6 +24,9 @@ on:
         description: 'Railway service id'
         required: true
         type: string
+    secrets:
+      RAILWAY_TOKEN:
+        required: true
 permissions:
   contents: read
 jobs:
