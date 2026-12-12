@@ -125,9 +125,7 @@ jobs:
       - name: Deploy signed image to Railway
         env:
           RAILWAY_API_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
-        run: |
-            railway link --project ${{ inputs.railway_project_id }} --service ${{ inputs.railway_service_id }} --environment ${{ inputs.railway_environment_id }} --yes
-            railway redeploy --service ${{ inputs.railway_service_id }} --yes
+        run: railway redeploy --project ${{ inputs.railway_project_id }} --environment ${{ inputs.railway_environment_id }} --service ${{ inputs.railway_service_id }} --yes
   zap-baseline:
     needs: build-sign-publish
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
