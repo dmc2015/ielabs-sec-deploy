@@ -20,6 +20,14 @@ on:
         description: 'URL to poll before running ZAP'
         required: true
         type: string
+      railway_service_id:
+        description: 'Railway service id'
+        required: true
+        type: string
+      railway_project_id:
+        description: 'Railway project id'
+        required: true
+        type: string
 permissions:
   contents: read
 jobs:
@@ -103,7 +111,14 @@ jobs:
               ${{ inputs.image_name }}:latest
       - uses: sigstore/cosign-installer@d7543c93d881b35a8faa02e8e3605f69b7a1ce62 # v3
       - run: cosign sign --yes ${{ inputs.image_name }}@${{ steps.build.outputs.digest }}
-
+      - name: Deploy signed image to Railway
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+        run: |
+          curl -sSf -X POST https://backboard.railway.com/graphql/v2 \
+            -H "Authorization: Bearer $RAILWAY_TOKEN" \
+            -H "Content-Type: application/json" \
+            -d "{\"query\":\"mutation { serviceInstanceUpdate(projectId: \\\"${{ inputs.railway_project_id }}\\\",  serviceId: \\\"${{ inputs.railway_service_id }}\\\", input: { source: { image: \\\"${{ inputs.image_name }}:${{ github.sha }}\\\" } }) }\"}"
   zap-baseline:
     needs: build-sign-publish
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
