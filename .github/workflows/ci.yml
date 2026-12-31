@@ -21,11 +21,11 @@ on:
         required: true
         type: string
       railway_project_id:
-        description: 'Railway service id'
+        description: 'Railway project id'
         required: true
         type: string
       railway_environment_id:
-        description: 'Railway service id'
+        description: 'Railway environment id'
         required: true
         type: string
       railway_service_id:

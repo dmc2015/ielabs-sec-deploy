@@ -3,7 +3,7 @@
   Reusable GitHub Actions security pipeline. Applied to a production Rails app; built as a
   drop-in `workflow_call` target for any similarly-shaped Ruby service.
 
-  **Latest passing run:** https://github.com/dmc2015/insightQR/actions/runs/48879694652
+  **Verifiable signing proof:** https://search.sigstore.dev/?subject=https://github.com/dmc2015/ielabs-sec-deploy/.github/workflows/ci.yml
 
   ## What it does
 
