@@ -89,4 +89,4 @@
 
   - CodeQL, actionlint, zizmor — planned additions
   - SLSA L3 provenance attestations beyond cosign signing
-  - Terraform / k8s manifests — separate workstream
+  - Terraform + k8s manifests live in a private sibling repo (`dmc2015/iel-infra`) covering VPC, EKS, RDS, add-on IRSA, k8s Deployment/Service/Ingress, scripted spin-up and teardown. Available for code review on request.
